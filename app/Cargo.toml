@@ -4,6 +4,9 @@ description = "ITA-DS — ITA Drone Suite: ground station for ArduPilot and PX4"
 version.workspace = true
 edition.workspace = true
 
+[lib]
+path = "src/lib.rs"
+
 [[bin]]
 name = "itads"
 path = "src/main.rs"

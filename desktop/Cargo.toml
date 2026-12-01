@@ -1,0 +1,23 @@
+[package]
+name = "itads-desktop"
+description = "ITA-DS desktop app: the ground station in a native window"
+version = "0.3.0"
+edition = "2024"
+
+# Separate workspace: building it needs the platform webview (WebView2,
+# WKWebView, WebKitGTK), which plain `cargo build` of the suite does not.
+[workspace]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+itads = { path = "../app" }
+tauri = { version = "2", features = [] }
+tokio = { version = "1", features = ["full"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+anyhow = "1"
+
+[profile.release]
+codegen-units = 4

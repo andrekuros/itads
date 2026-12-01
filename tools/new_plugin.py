@@ -132,11 +132,11 @@ def main():
         s = open(cargo).read()
         if crate not in s:
             open(cargo, "w").write(s.rstrip() + f'\n{crate} = {{ path = "../plugins/{a.id}" }}\n')
-        main_rs = os.path.join(ROOT, "app", "src", "main.rs")
+        main_rs = os.path.join(ROOT, "app", "src", "lib.rs")
         s = open(main_rs).read()
         line = f"        .plugin(itads_plugin_{a.id}::{cls}::default())\n"
         if line not in s:
-            s = s.replace("        .run()\n", line + "        .run()\n", 1)
+            s = s.replace("        .plugin(itads_plugin_maptiles::MapTilesPlugin)\n", "        .plugin(itads_plugin_maptiles::MapTilesPlugin)\n" + line, 1)
             open(main_rs, "w").write(s)
         print(f"Created {d} and registered it in app/. Build with: cargo build --release\n"
               f"Then: curl -X POST localhost:8080/api/v1/call/{a.id}.stats")

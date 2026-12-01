@@ -48,7 +48,22 @@ The UI pages:
 
 There's also an example external plugin, `examples/plugins/battery_guard`. It watches voltage, warns, and can command RTL or LAND; it adds a Battery page and a Fly tab.
 
-## Quick start
+## Download and run
+
+Get the latest build from [Releases](https://github.com/andrekuros/itads/releases/latest). Nothing to install, no Rust or Node needed.
+
+| You have | Download | Then |
+|---|---|---|
+| Windows 10/11 | `ITA-DS_x.y.z_x64-setup.exe` (installer) or `itads-desktop-x.y.z-windows-x64.zip` (portable app) | Run it. ITA-DS opens in its own window |
+| macOS (Apple silicon / Intel) | `ITA-DS_x.y.z_aarch64.dmg` / `ITA-DS_x.y.z_x64.dmg` | Drag to Applications. First launch: right-click → Open |
+| Linux | `.AppImage`, `.deb` or `.rpm` | Run it |
+| Raspberry Pi / headless / field laptop | `itads-x.y.z-<platform>` archive | Unpack, run `start-itads.sh` (or `ITA-DS.bat` / `ITA-DS.command`); the UI opens in the browser, and tablets on the network can use it too |
+
+The desktop app and the portable server are the same program: the window is just a built-in view of the local server, so the API, plugins and the browser UI at `http://127.0.0.1:8080` work the same way in both. Builds are not code-signed yet, so Windows SmartScreen and macOS Gatekeeper ask for confirmation the first time. See [docs/releases/RELEASE_NOTES.md](docs/releases/RELEASE_NOTES.md).
+
+**Making a release (maintainers):** push a tag `vX.Y.Z`, or run *Actions → Release → Run workflow*. GitHub Actions builds every download above and attaches it to the release.
+
+## Quick start (from source)
 
 ```bash
 ./build.sh                                   # UI (npm) + cargo build --release

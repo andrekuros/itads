@@ -1,0 +1,139 @@
+# Builds ITA-DS for every platform and publishes a GitHub Release.
+#
+# Run it from GitHub: Actions → Release → "Run workflow" (enter the version tag, e.g. v0.3.0),
+# or push a tag:  git tag v0.3.1 && git push origin v0.3.1
+#
+# Release assets:
+#   ITA-DS desktop app installers  (Windows .msi/.exe, macOS .dmg, Linux .AppImage/.deb)
+#   itads-<ver>-<platform>.zip/.tar.gz  command-line + web UI (also Raspberry Pi / servers)
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Version tag to create/publish (e.g. v0.3.0)"
+        required: true
+        default: "v0.3.0"
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+  CARGO_TERM_COLOR: always
+
+jobs:
+  create-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create the release (and the tag, when run by hand)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          target_commitish: ${{ github.sha }}
+          name: ITA-DS ${{ env.TAG }}
+          body_path: docs/releases/RELEASE_NOTES.md
+          draft: false
+
+  cli:
+    needs: create-release
+    name: cli ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: windows-x64, os: windows-latest, target: x86_64-pc-windows-msvc, exe: itads.exe }
+          - { platform: macos-arm64, os: macos-14, target: aarch64-apple-darwin, exe: itads }
+          - { platform: macos-x64, os: macos-14, target: x86_64-apple-darwin, exe: itads }
+          - { platform: linux-x64, os: ubuntu-22.04, target: x86_64-unknown-linux-gnu, exe: itads }
+          - { platform: linux-arm64, os: ubuntu-22.04, target: aarch64-unknown-linux-gnu, exe: itads, zig: true }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Build web UI
+        working-directory: ui
+        run: npm ci && npm run build
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: "${{ matrix.target }}" }
+      - uses: Swatinem/rust-cache@v2
+        with: { key: "${{ matrix.target }}" }
+      - name: Build (native)
+        if: ${{ !matrix.zig }}
+        run: cargo build --release -p itads --target ${{ matrix.target }}
+      - name: Build (cross, Raspberry Pi / ARM64)
+        if: ${{ matrix.zig }}
+        run: |
+          pip install ziglang
+          cargo install cargo-zigbuild --locked
+          cargo zigbuild --release -p itads --target ${{ matrix.target }}.2.31
+      - name: Package
+        id: pkg
+        run: python tools/package.py --binary target/${{ matrix.target }}/release/${{ matrix.exe }} --platform ${{ matrix.platform }} --version ${{ env.TAG }} --out dist
+      - name: Upload to the release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          files: ${{ steps.pkg.outputs.archive }}
+
+  desktop:
+    needs: create-release
+    name: desktop ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows, os: windows-latest, args: "" }
+          - { name: macos-arm64, os: macos-14, args: "--target aarch64-apple-darwin" }
+          - { name: macos-x64, os: macos-14, args: "--target x86_64-apple-darwin" }
+          - { name: linux, os: ubuntu-22.04, args: "" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Linux webview libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Build web UI
+        working-directory: ui
+        run: npm ci && npm run build
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: "${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}" }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: desktop, key: "desktop-${{ matrix.name }}" }
+      - name: App icons
+        run: npx --yes @tauri-apps/cli@2 icon desktop/icons/source.png -o desktop/icons
+      - name: Version from tag
+        shell: bash
+        run: |
+          v="${TAG#v}"
+          python - "$v" <<'PY'
+          import json, re, sys
+          v = sys.argv[1]
+          c = json.load(open("desktop/tauri.conf.json")); c["version"] = v
+          json.dump(c, open("desktop/tauri.conf.json", "w"), indent=2)
+          t = open("desktop/Cargo.toml").read()
+          open("desktop/Cargo.toml", "w").write(re.sub(r'(?m)^version = ".*"', f'version = "{v}"', t, count=1))
+          PY
+      - name: Build installers and upload to the release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: desktop
+          tauriScript: npx --yes @tauri-apps/cli@2
+          tagName: ${{ env.TAG }}
+          releaseName: ITA-DS ${{ env.TAG }}
+          args: ${{ matrix.args }}

@@ -268,7 +268,11 @@ class Plugin:
             await self.client._send({"type": "result", "id": m["id"], "ok": False, "error": str(e) or type(e).__name__})
 
     async def serve(self, url: str | None = None, token: str | None = None) -> None:
-        """Connects, registers and serves until cancelled; reconnects if ITA-DS restarts."""
+        """Connects, registers and serves until cancelled; reconnects if ITA-DS restarts.
+        A plugin started by ITA-DS (ITADS_PLUGIN_ID set) exits when ITA-DS has been gone
+        for 30 s, so closing the ground station never leaves orphan plugins behind."""
+        managed = "ITADS_PLUGIN_ID" in os.environ
+        lost_since = None
         while True:
             try:
                 self.client = Client(url, token)
@@ -287,9 +291,14 @@ class Plugin:
                     r = fn()
                     if inspect.isawaitable(r):
                         asyncio.create_task(r)
+                lost_since = None
                 await self.client._reader
             except (OSError, websockets.WebSocketException) as e:
                 print(f"[{self.id}] connection problem: {e}; retrying", file=sys.stderr, flush=True)
+            lost_since = lost_since or time.time()
+            if managed and time.time() - lost_since > 30:
+                print(f"[{self.id}] ITA-DS is gone; exiting", file=sys.stderr, flush=True)
+                return
             await asyncio.sleep(2)
 
     def run(self) -> None:

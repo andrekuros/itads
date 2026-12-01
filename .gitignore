@@ -4,3 +4,7 @@ ui/dist/
 itads-data/
 __pycache__/
 itads.toml
+dist/
+desktop/target/
+desktop/gen/
+desktop/icons/icon.icns

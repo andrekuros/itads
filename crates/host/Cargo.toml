@@ -21,3 +21,4 @@ mime_guess = "2"
 tower-http = { version = "0.7", features = ["fs", "compression-gzip", "cors"] }
 toml = "0.9"
 tokio-stream = { version = "0.1", features = ["sync"] }
+open = "5"

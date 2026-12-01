@@ -1,12 +1,11 @@
 //! ITA-DS — ITA Drone Suite. Ground station for ArduPilot and PX4.
 //!
-//! The binary is only an assembly: the host plus the builtin plugins below.
-//! Adding a Rust plugin = one line here (and a crate in plugins/).
+//! Command-line front end; the plugin list lives in lib.rs (shared with desktop/).
 
 use std::path::PathBuf;
 
 use clap::Parser;
-use itads_host::{Config, Host};
+use itads::Config;
 
 #[derive(Parser, Debug)]
 #[command(name = "itads", version, about = "ITA-DS (ITA Drone Suite): ground station for ArduPilot and PX4")]
@@ -36,6 +35,9 @@ struct Args {
     /// Extra folder with external plugins (each in <dir>/<name>/plugin.toml).
     #[arg(long = "plugins", value_name = "DIR")]
     plugin_dirs: Vec<PathBuf>,
+    /// Do not open the web UI in a browser at start-up (servers, Raspberry Pi).
+    #[arg(long)]
+    no_browser: bool,
     /// Do not start this builtin plugin (repeatable), e.g. --disable tlog.
     #[arg(long = "disable", value_name = "ID")]
     disabled: Vec<String>,
@@ -62,18 +64,11 @@ async fn main() -> anyhow::Result<()> {
     cfg.token = a.token.or(cfg.token);
     cfg.sysid = a.sysid.or(cfg.sysid);
     cfg.data_dir = a.data_dir.or(cfg.data_dir);
+    if a.no_browser || std::env::var_os("ITADS_NO_BROWSER").is_some() {
+        cfg.open_browser = Some(false);
+    }
 
-    Host::new(cfg)
-        .plugin(itads_plugin_telemetry::TelemetryPlugin::default())
-        .plugin(itads_plugin_params::ParamsPlugin::default())
-        .plugin(itads_plugin_mission::MissionPlugin::default())
-        .plugin(itads_plugin_flight::FlightPlugin::default())
-        .plugin(itads_plugin_setup::SetupPlugin::default())
-        .plugin(itads_plugin_logs::LogsPlugin::default())
-        .plugin(itads_plugin_tlog::TlogPlugin::default())
-        .plugin(itads_plugin_flash::FlashPlugin::default())
-        .plugin(itads_plugin_px4_events::Px4EventsPlugin::default())
-        .plugin(itads_plugin_maptiles::MapTilesPlugin)
+    itads::builtin(cfg)
         .run()
         .await
 }

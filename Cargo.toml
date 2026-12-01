@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/sdk", "crates/host", "app", "plugins/*"]
+exclude = ["desktop"]
 
 [workspace.package]
 version = "0.3.0"

@@ -49,6 +49,8 @@ pub struct Config {
     /// Builtin plugin ids not to start.
     #[serde(default)]
     pub disabled: Vec<String>,
+    /// Open the web UI in the default browser at start-up (default true).
+    pub open_browser: Option<bool>,
     /// Per-plugin settings: `[plugin.<id>]`, passed to that plugin as `ctx.config`.
     #[serde(default)]
     pub plugin: HashMap<String, toml::Value>,
@@ -79,7 +81,8 @@ impl Host {
     pub async fn run(self) -> anyhow::Result<()> {
         let cfg = self.cfg;
         let data_dir = cfg.data_dir.clone().unwrap_or_else(|| {
-            std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(".")).join("itads-data")
+            // HOME on Linux/macOS, USERPROFILE on Windows.
+            std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(PathBuf::from).unwrap_or_else(|| PathBuf::from(".")).join("itads-data")
         });
         std::fs::create_dir_all(&data_dir)?;
         let (sdk_tx, sdk_rx) = mpsc::unbounded_channel();
@@ -135,6 +138,13 @@ impl Host {
             external::supervise(f, api_url.clone(), cfg.token.clone());
         }
         tracing::info!("ITA-DS on http://{addr}  (API docs: http://{local}/api/v1/docs)");
+        let ui_url = format!("http://{local}/");
+        eprintln!("\n  ITA-DS {} is running.\n  Open {ui_url} in your browser.  Data: {}\n  Close this window or press Ctrl+C to stop.\n", env!("CARGO_PKG_VERSION"), data_dir.display());
+        if cfg.open_browser.unwrap_or(true) {
+            if let Err(e) = open::that_detached(&ui_url) {
+                tracing::debug!("could not open a browser: {e}");
+            }
+        }
         axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>()).await?;
         Ok(())
     }
