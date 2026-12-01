@@ -1,0 +1,23 @@
+[workspace]
+resolver = "3"
+members = ["crates/sdk", "crates/host", "app", "plugins/*"]
+
+[workspace.package]
+version = "0.3.0"
+edition = "2024"
+license = "TBD"
+
+[workspace.dependencies]
+itads-sdk = { path = "crates/sdk" }
+itads-host = { path = "crates/host" }
+mavlink = { version = "0.21", default-features = false, features = ["std", "dialect-ardupilotmega", "serde", "tokio", "format-generated-code", "mav2-message-extensions"] }
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+tracing = "0.1"
+axum = { version = "0.8", features = ["ws"] }
+num-traits = "0.2"
+
+[profile.release]
+codegen-units = 4

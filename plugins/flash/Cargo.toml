@@ -1,0 +1,16 @@
+[package]
+name = "itads-plugin-flash"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+itads-sdk.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+anyhow.workspace = true
+tokio.workspace = true
+flate2 = "1"
+base64 = "0.23"
+serialport = { version = "4", default-features = false }
+reqwest = { version = "0.13", default-features = false, features = ["rustls"] }

@@ -1,0 +1,16 @@
+# ITA-DS configuration. Copy to itads.toml (read from the current folder) or pass -c FILE.
+# Command-line flags override these values.
+
+http = "127.0.0.1:8080"        # "0.0.0.0:8080" for tablets on the network (then set a token)
+# token = "change-me"          # required from non-local API clients
+sysid = 255                     # ground-station MAVLink system id
+# data_dir = "/home/me/itads-data"
+
+links = ["udp:0.0.0.0:14550"]   # also tcp:127.0.0.1:5760, serial:/dev/ttyACM0:115200, udpout:HOST:PORT
+forward = []                    # e.g. ["udpout:127.0.0.1:14551"] for QGC / scripts / mocap bridges
+
+plugin_dirs = ["examples/plugins"]   # external plugins (also <data_dir>/plugins is always scanned)
+disabled = []                         # builtin plugins not to start, e.g. ["tlog"]
+
+[plugin.tlog]
+enabled = true

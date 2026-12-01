@@ -1,0 +1,23 @@
+[package]
+name = "itads-host"
+description = "ITA-DS host: MAVLink links, vehicle discovery, plugin runtime and API server"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+itads-sdk.workspace = true
+mavlink.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+axum.workspace = true
+futures = "0.3"
+tokio-serial = { version = "5.5", default-features = false }
+socket2 = "0.6"
+rust-embed = { version = "8", features = ["axum"] }
+mime_guess = "2"
+tower-http = { version = "0.7", features = ["fs", "compression-gzip", "cors"] }
+toml = "0.9"
+tokio-stream = { version = "0.1", features = ["sync"] }

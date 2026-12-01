@@ -1,0 +1,15 @@
+[package]
+name = "itads-sdk"
+description = "Plugin SDK for ITA-DS (ITA Drone Suite)"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+mavlink.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+axum.workspace = true
+num-traits.workspace = true

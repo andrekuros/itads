@@ -1,0 +1,28 @@
+[package]
+name = "itads"
+description = "ITA-DS — ITA Drone Suite: ground station for ArduPilot and PX4"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "itads"
+path = "src/main.rs"
+
+[dependencies]
+itads-sdk.workspace = true
+itads-host.workspace = true
+tokio.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+clap = { version = "4", features = ["derive"] }
+itads-plugin-telemetry = { path = "../plugins/telemetry" }
+itads-plugin-params = { path = "../plugins/params" }
+itads-plugin-mission = { path = "../plugins/mission" }
+itads-plugin-flight = { path = "../plugins/flight" }
+itads-plugin-setup = { path = "../plugins/setup" }
+itads-plugin-logs = { path = "../plugins/logs" }
+itads-plugin-tlog = { path = "../plugins/tlog" }
+itads-plugin-flash = { path = "../plugins/flash" }
+itads-plugin-px4-events = { path = "../plugins/px4_events" }
+itads-plugin-maptiles = { path = "../plugins/maptiles" }

@@ -1,0 +1,6 @@
+target/
+ui/node_modules/
+ui/dist/
+itads-data/
+__pycache__/
+itads.toml

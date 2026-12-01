@@ -1,0 +1,7 @@
+# An external ITA-DS plugin: ITA-DS starts `command` in this folder, restarts it
+# if it exits, and serves `ui` to the web app. Run with:
+#   itads --plugins examples/plugins
+id = "battery_guard"
+name = "Battery guard"
+command = ["python3", "main.py"]
+ui = "ui/index.js"
