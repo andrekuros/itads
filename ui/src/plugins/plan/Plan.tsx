@@ -2,16 +2,16 @@ import L from "leaflet";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { act, current, currentParams, currentTelem, onEvent, selected, toast } from "../../api";
 import { MapView, useVehicleLayer, useMissionLayer, useFenceRallyLayer } from "../../components/MapView";
-import { plan, readPlan, writePlan, setItems, updatePlan, type Kind, KIND_TYPE } from "../../store";
+import { plan, readPlan, writePlan, setItems, updatePlan, type Kind, KIND_TYPE, OFFLINE, hasDraft, useDraftFor } from "../../store";
 import {
   COMMANDS, FRAMES, distance, download, fmt, fmtDuration, fromWaypoints, hasPos, newItem, pickFile, toWaypoints, offset,
   type MissionItem,
 } from "../../util";
-import { NoVehicle } from "../fly/Fly";
 
 export function Plan() {
   const v = current.value;
-  const sysid = selected.value;
+  // No vehicle: plan into an offline draft that is kept in the browser.
+  const sysid = v ? v.sysid : OFFLINE;
   const [map, setMap] = useState<L.Map | null>(null);
   const [kind, setKind] = useState<Kind>("mission");
   const [sel, setSel] = useState<number | null>(null);
@@ -90,8 +90,6 @@ export function Plan() {
     };
   }, [map]);
 
-  if (!v || sysid == null) return <NoVehicle />;
-
   function edit(i: number, patch: Partial<MissionItem>) {
     const list = plan(sysid)[kind];
     setItems(sysid!, kind, list.map((it, k) => (k === i ? { ...it, ...patch } : it)));
@@ -155,8 +153,8 @@ export function Plan() {
             {busy && <span class="muted">{busy} {progress ? `${progress.done}/${progress.total}` : ""}</span>}
           </div>
           <div class="row">
-            <button onClick={read} disabled={!!busy}>⬇ Read</button>
-            <button class="primary" onClick={write} disabled={!!busy}>⬆ Write</button>
+            <button onClick={read} disabled={!!busy || !v} title={v ? "" : "Connect a vehicle to read its plan"}>⬇ Read</button>
+            <button class="primary" onClick={write} disabled={!!busy || !v} title={v ? "" : "Connect a vehicle to write the plan"}>⬆ Write</button>
             <button
               onClick={() => {
                 if (confirm(`Clear the ${kind} list here (Write to apply on the vehicle)?`)) setItems(sysid, kind, []);
@@ -179,10 +177,31 @@ export function Plan() {
                 >
                   Load
                 </button>
-                <button onClick={() => download(`mission_sys${sysid}.waypoints`, toWaypoints(home, p.mission))}>Save</button>
+                <button onClick={() => download(v ? `mission_sys${sysid}.waypoints` : "mission.waypoints", toWaypoints(home, p.mission))}>Save</button>
               </>
             )}
           </div>
+          {!v && (
+            <div class="panel muted" style={{ padding: "6px 8px" }}>
+              Offline planning: no vehicle connected. This draft is kept in this browser; Load/Save files work as usual. Connect a vehicle to Read or Write.
+            </div>
+          )}
+          {v && hasDraft() && (
+            <div class="panel row" style={{ padding: "6px 8px" }}>
+              <span class="grow muted">You have an offline draft.</span>
+              <button
+                class="small"
+                onClick={() => {
+                  if (!p.mission.length || confirm("Replace this vehicle's plan here with the offline draft? (Write to send it)")) {
+                    useDraftFor(sysid);
+                    toast("Offline draft copied. Review it, then Write", "ok");
+                  }
+                }}
+              >
+                Use offline draft
+              </button>
+            </div>
+          )}
           <div class="row">
             <label class="row" style={{ gap: "4px" }}>
               <input type="checkbox" checked={addOnClick} onChange={(e) => setAddOnClick((e.target as HTMLInputElement).checked)} /> Add on map click

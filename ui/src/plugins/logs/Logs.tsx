@@ -52,7 +52,7 @@ export function Logs() {
       <div class="content">
         <h3>On-board logs {v ? `(vehicle ${v.sysid})` : ""}</h3>
         {!v ? (
-          <div class="muted">No vehicle.</div>
+          <div class="muted">No vehicle connected. On-board logs need a vehicle; the files already downloaded and recorded on this computer are listed alongside and can be opened in <b>Review</b>.</div>
         ) : (
           <>
             <div class="row" style={{ marginBottom: "8px" }}>

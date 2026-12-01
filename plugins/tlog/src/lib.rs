@@ -11,6 +11,9 @@ use itads_sdk::prelude::*;
 pub struct TlogPlugin {
     file: Option<BufWriter<File>>,
     name: Option<String>,
+    /// Set when recording is enabled; the file is created on the first
+    /// frame from a vehicle, so idle launches leave no empty logs.
+    dir: Option<std::path::PathBuf>,
     frames: u64,
     bytes: u64,
 }
@@ -47,15 +50,28 @@ impl Plugin for TlogPlugin {
         if ctx.config.get("enabled").and_then(|v| v.as_bool()) == Some(false) {
             return Ok(());
         }
-        let name = format!("{}.tlog", utc_stamp(itads_sdk::now_unix() as u64));
-        let path = ctx.data_dir().join(&name);
-        self.file = Some(BufWriter::new(File::create(&path)?));
-        tracing::info!("telemetry log: {}", path.display());
-        self.name = Some(name);
+        self.dir = Some(ctx.data_dir());
         Ok(())
     }
 
     fn on_mavlink(&mut self, _ctx: &mut Ctx, f: &MavPacket) {
+        if self.file.is_none() && !f.outgoing {
+            if let Some(dir) = &self.dir {
+                let name = format!("{}.tlog", utc_stamp(itads_sdk::now_unix() as u64));
+                let path = dir.join(&name);
+                match File::create(&path) {
+                    Ok(file) => {
+                        tracing::info!("telemetry log: {}", path.display());
+                        self.file = Some(BufWriter::new(file));
+                        self.name = Some(name);
+                    }
+                    Err(e) => {
+                        tracing::warn!("telemetry log {}: {e}", path.display());
+                        self.dir = None;
+                    }
+                }
+            }
+        }
         if let Some(w) = self.file.as_mut() {
             let us = (f.time * 1e6) as u64;
             let _ = w.write_all(&us.to_be_bytes());

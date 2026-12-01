@@ -4,7 +4,7 @@ import { act, current, currentTelem, selected, texts, vrpc, toast, type Telem } 
 import { Hud } from "../../components/Hud";
 import { MapView, useVehicleLayer, useMissionLayer, useFenceRallyLayer } from "../../components/MapView";
 import { LocalView, type LocalTarget } from "../../components/LocalView";
-import { plan, readPlan } from "../../store";
+import { plan, readPlan, OFFLINE } from "../../store";
 import { distance, fmt, fmtDuration, SEVERITY, COMMANDS } from "../../util";
 import { joystickOn, joystickInfo, setJoystick } from "../../joystick";
 import { VideoPanel, videoOpen } from "../../components/Video";
@@ -31,7 +31,8 @@ export function Fly() {
   const t = currentTelem.value;
   const v = current.value;
   const sysid = selected.value;
-  const p = plan(sysid);
+  // Offline, show the draft from the Plan page.
+  const p = plan(v ? sysid : OFFLINE);
 
   useVehicleLayer(map, { follow });
   useMissionLayer(
@@ -54,15 +55,19 @@ export function Fly() {
 
   useEffect(() => localStorage.setItem("itads.flyview", view), [view]);
 
-  if (!v) return <NoVehicle />;
-
   return (
     <div class="page fly">
       <div class="side">
-        <Hud t={t} />
-        <Tiles t={t} />
+        {v ? (
+          <>
+            <Hud t={t} />
+            <Tiles t={t} />
+          </>
+        ) : (
+          <NoVehicle compact />
+        )}
         <div class="row" style={{ gap: "2px" }}>
-          {(["actions", "messages", "status"] as const).map((k) => (
+          {(v ? (["actions", "messages", "status"] as const) : []).map((k) => (
             <button class={`small ${tab === k ? "active" : ""}`} onClick={() => setTab(k)}>
               {k[0].toUpperCase() + k.slice(1)}
             </button>
@@ -73,9 +78,9 @@ export function Fly() {
             </button>
           ))}
         </div>
-        {tab === "actions" && <Actions t={t} />}
-        {tab === "messages" && <Messages />}
-        {tab === "status" && <Status t={t} />}
+        {v && tab === "actions" && <Actions t={t} />}
+        {v && tab === "messages" && <Messages />}
+        {v && tab === "status" && <Status t={t} />}
         {flyTabs.value.filter((ft) => ft.id === tab).map((ft) => (ft.component ? <ft.component /> : <MountTab mount={ft.mount!} key={ft.id} />))}
       </div>
       <div class="mapwrap" onClick={() => setMenu(null)}>
@@ -83,6 +88,7 @@ export function Fly() {
           <MapView
             onReady={setMap}
             onContext={(e) => {
+              if (!v) return;
               const r = (e.originalEvent.target as HTMLElement).closest(".mapwrap")!.getBoundingClientRect();
               setMenu({ x: e.originalEvent.clientX - r.left, y: e.originalEvent.clientY - r.top, lat: e.latlng.lat, lon: e.latlng.lng });
             }}
@@ -91,6 +97,7 @@ export function Fly() {
           <LocalView
             target={localTarget}
             onTarget={async (tg) => {
+              if (!v) return toast("Connect a vehicle to send targets");
               setLocalTarget(tg);
               const alt = Math.max(0.3, -(t.z ?? -1.0));
               await act("Local target", () => vrpc("flight.goto_local", { x: tg.x, y: tg.y, z: -alt }));
@@ -123,10 +130,10 @@ export function Fly() {
   );
 }
 
-export function NoVehicle() {
+export function NoVehicle({ compact = false }: { compact?: boolean }) {
   return (
-    <div class="empty">
-      <svg width="64" height="64" viewBox="0 0 32 32">
+    <div class={compact ? "panel muted" : "empty"} style={compact ? { padding: "12px", lineHeight: 1.5 } : undefined}>
+      <svg width={compact ? 32 : 64} height={compact ? 32 : 64} viewBox="0 0 32 32">
         <path d="M2 14c6-6 10-6 14 2 4-8 8-8 14-2-6-2-10 0-14 6-4-6-8-8-14-6z" fill="#38bdf8" />
       </svg>
       <div style={{ fontSize: "16px", color: "var(--text)" }}>No vehicle connected</div>
@@ -134,6 +141,9 @@ export function NoVehicle() {
         Waiting for a MAVLink heartbeat. Use <b>Links</b> (top right) to add a serial port, UDP or TCP link.
         <br />
         SITL: <span class="mono">sim_vehicle.py</span> sends to UDP 14550 by default; or add <span class="mono">tcp:127.0.0.1:5760</span>.
+      </div>
+      <div>
+        Meanwhile you can plan missions offline (<b>Plan</b>), review logs and tlogs (<b>Logs</b>, <b>Review</b>), flash firmware (<b>Setup</b>) and use plugins and the API.
       </div>
     </div>
   );
