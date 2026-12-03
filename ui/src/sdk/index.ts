@@ -24,7 +24,7 @@ function watch<T>(get: () => T, fn: (v: T) => void): () => void {
 }
 
 export const sdk = {
-  version: "0.3.0",
+  version: "0.4.0",
   call: api.rpc,
   callVehicle: api.vrpc,
   send: api.send,

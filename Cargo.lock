@@ -940,7 +940,7 @@ checksum = "a6cb138bb79a146c1bd460005623e142ef0181e3d0219cb493e02f7d08a35695"
 
 [[package]]
 name = "itads"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -964,7 +964,7 @@ dependencies = [
 
 [[package]]
 name = "itads-host"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "axum",
@@ -987,7 +987,7 @@ dependencies = [
 
 [[package]]
 name = "itads-plugin-flash"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -1003,7 +1003,7 @@ dependencies = [
 
 [[package]]
 name = "itads-plugin-flight"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "itads-sdk",
@@ -1014,7 +1014,7 @@ dependencies = [
 
 [[package]]
 name = "itads-plugin-logs"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "itads-sdk",
@@ -1025,7 +1025,7 @@ dependencies = [
 
 [[package]]
 name = "itads-plugin-maptiles"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "itads-sdk",
@@ -1038,7 +1038,7 @@ dependencies = [
 
 [[package]]
 name = "itads-plugin-mission"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "itads-sdk",
@@ -1049,7 +1049,7 @@ dependencies = [
 
 [[package]]
 name = "itads-plugin-params"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "itads-sdk",
@@ -1060,7 +1060,7 @@ dependencies = [
 
 [[package]]
 name = "itads-plugin-px4-events"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "itads-sdk",
@@ -1071,7 +1071,7 @@ dependencies = [
 
 [[package]]
 name = "itads-plugin-setup"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "itads-sdk",
@@ -1082,7 +1082,7 @@ dependencies = [
 
 [[package]]
 name = "itads-plugin-sim"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "itads-sdk",
@@ -1095,7 +1095,7 @@ dependencies = [
 
 [[package]]
 name = "itads-plugin-telemetry"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "itads-sdk",
@@ -1106,7 +1106,7 @@ dependencies = [
 
 [[package]]
 name = "itads-plugin-tlog"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "itads-sdk",
@@ -1117,7 +1117,7 @@ dependencies = [
 
 [[package]]
 name = "itads-sdk"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "axum",
