@@ -953,6 +953,7 @@ dependencies = [
  "itads-plugin-params",
  "itads-plugin-px4-events",
  "itads-plugin-setup",
+ "itads-plugin-sim",
  "itads-plugin-telemetry",
  "itads-plugin-tlog",
  "itads-sdk",
@@ -1077,6 +1078,19 @@ dependencies = [
  "serde",
  "serde_json",
  "tracing",
+]
+
+[[package]]
+name = "itads-plugin-sim"
+version = "0.3.0"
+dependencies = [
+ "anyhow",
+ "itads-sdk",
+ "libc",
+ "serde",
+ "serde_json",
+ "tracing",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

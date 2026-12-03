@@ -74,9 +74,32 @@ jobs:
           pip install ziglang
           cargo install cargo-zigbuild --locked
           cargo zigbuild --release -p itads --target ${{ matrix.target }}.2.31
+      # rust-sitl's latest Windows package (ArduCopter for Windows + Rust physics),
+      # shipped as simulator\ so the Simulator page works out of the box. If
+      # rust-sitl is private, add a token with read access to its Actions as the
+      # RUST_SITL_TOKEN secret; without one the download is built without it.
+      - name: Simulator package from rust-sitl
+        if: runner.os == 'Windows'
+        id: rsitl
+        continue-on-error: true
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          github_token: ${{ secrets.RUST_SITL_TOKEN || github.token }}
+          repo: andrekuros/rust-sitl
+          workflow: release.yml
+          branch: main
+          workflow_conclusion: success
+          name: packages
+          path: rsitl
+          if_no_artifact_found: warn
+      - name: Unpack the simulator
+        if: runner.os == 'Windows' && hashFiles('rsitl/rust-sitl-windows-x64.zip') != ''
+        shell: bash
+        run: unzip -q rsitl/rust-sitl-windows-x64.zip -d simulator-src && echo "SIM=simulator-src" >> $GITHUB_ENV
       - name: Package
         id: pkg
-        run: python tools/package.py --binary target/${{ matrix.target }}/release/${{ matrix.exe }} --platform ${{ matrix.platform }} --version ${{ env.TAG }} --out dist
+        shell: bash
+        run: python tools/package.py --binary target/${{ matrix.target }}/release/${{ matrix.exe }} --platform ${{ matrix.platform }} --version ${{ env.TAG }} --out dist ${SIM:+--simulator "$SIM"}
       - name: Upload to the release
         uses: softprops/action-gh-release@v2
         with:
@@ -115,7 +138,29 @@ jobs:
         with: { workspaces: desktop, key: "desktop-${{ matrix.name }}" }
       - name: App icons
         run: npx --yes @tauri-apps/cli@2 icon desktop/icons/source.png -o desktop/icons
-      - name: Version from tag
+      # rust-sitl's latest Windows package (ArduCopter for Windows + Rust physics),
+      # shipped as simulator\ so the Simulator page works out of the box. If
+      # rust-sitl is private, add a token with read access to its Actions as the
+      # RUST_SITL_TOKEN secret; without one the download is built without it.
+      - name: Simulator package from rust-sitl
+        if: runner.os == 'Windows'
+        id: rsitl
+        continue-on-error: true
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          github_token: ${{ secrets.RUST_SITL_TOKEN || github.token }}
+          repo: andrekuros/rust-sitl
+          workflow: release.yml
+          branch: main
+          workflow_conclusion: success
+          name: packages
+          path: rsitl
+          if_no_artifact_found: warn
+      - name: Unpack the simulator (bundled with the installer)
+        if: runner.os == 'Windows' && hashFiles('rsitl/rust-sitl-windows-x64.zip') != ''
+        shell: bash
+        run: unzip -q rsitl/rust-sitl-windows-x64.zip -d simulator-src && echo "SIM=simulator-src" >> $GITHUB_ENV
+      - name: Version from tag (and the bundled simulator)
         shell: bash
         run: |
           v="${TAG#v}"
@@ -123,6 +168,15 @@ jobs:
           import json, re, sys
           v = sys.argv[1]
           c = json.load(open("desktop/tauri.conf.json")); c["version"] = v
+          # MSI versions must be numeric (1.2.3 or 1.2.3-4); for other pre-releases
+          # (v0.4.0-alpha) build only the .exe installer on Windows
+          if re.search(r"-(?!\d+$)", v):
+              c["bundle"]["targets"] = ["nsis", "dmg", "app", "appimage", "deb", "rpm"]
+          import os
+          sim = os.environ.get("SIM")
+          if sim:
+              top = os.listdir(sim)[0]
+              c["bundle"]["resources"] = {f"../{sim}/{top}/": "simulator/"}
           json.dump(c, open("desktop/tauri.conf.json", "w"), indent=2)
           t = open("desktop/Cargo.toml").read()
           open("desktop/Cargo.toml", "w").write(re.sub(r'(?m)^version = ".*"', f'version = "{v}"', t, count=1))

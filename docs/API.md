@@ -122,6 +122,20 @@ Publishes: `setup.accelcal_pos`, `setup.mag_progress`, `setup.mag_report`
 | `setup.mag_cal` | `sysid`: integer Vehicle MAVLink system id<br>`action`: string start \| accept \| cancel \| fixed_yaw<br>`yaw`?: number Heading for fixed_yaw (deg) | Onboard compass calibration (ArduPilot) |
 | `setup.motor_test` | `sysid`: integer Vehicle MAVLink system id<br>`motor`: integer First motor (1 = A)<br>`throttle`?: number Percent<br>`duration`?: number Seconds<br>`count`?: integer Motors in sequence | Spin motors (props off!) |
 
+## `sim` — Simulator
+
+Starts simulated vehicles (real ArduCopter firmware + rust-sitl physics) and connects them. Needs the rust-sitl package; see sim.status.
+
+Publishes: `sim.vehicles`
+
+| Method | Parameters | Description |
+|---|---|---|
+| `sim.status` | — | Whether the simulator was found, its folder, models and running vehicles → {available, folder, problem, models, vehicles} |
+| `sim.start` | `model`?: string quad (default) \| indoor<br>`gps`?: boolean indoor only: false = optical flow + rangefinder, no GPS<br>`speedup`?: number simulation speed, 1 = real time (default)<br>`home`?: string|object "lat,lon,alt,heading" or {lat, lon, alt, heading}; default ITA, São José dos Campos<br>`instance`?: integer 0..24; default: the first free one (system id = instance + 1)<br>`view`?: boolean serve the 3D view (default true)<br>`wipe`?: boolean start from default parameters (default true) | Start a simulated vehicle and connect it → vehicle |
+| `sim.stop` | `instance`: integer instance number | Stop a simulated vehicle |
+| `sim.stop_all` | — | Stop every simulated vehicle |
+| `sim.log` | `instance`: integer instance number<br>`lines`?: integer default 40 | Last lines of a vehicle's ArduPilot and physics output |
+
 ## `telemetry` — Telemetry
 
 Live vehicle state, MAVLink inspector and message log.

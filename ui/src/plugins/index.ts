@@ -10,6 +10,7 @@ import { Inspector } from "./mavlink/Inspector";
 import { Logs } from "./logs/Logs";
 import { Review } from "./review/Review";
 import { Plugins } from "./devtools/Plugins";
+import { Simulator } from "./sim/Simulator";
 
 registerPage({ id: "fly", title: "Fly", order: 10, component: Fly, plugin: "telemetry" });
 registerPage({ id: "plan", title: "Plan", order: 20, component: Plan, plugin: "mission" });
@@ -19,4 +20,5 @@ registerPage({ id: "tuning", title: "Tuning", order: 50, component: Tuning, plug
 registerPage({ id: "mavlink", title: "MAVLink", order: 60, component: Inspector, plugin: "telemetry" });
 registerPage({ id: "logs", title: "Logs", order: 70, component: Logs, plugin: "logs" });
 registerPage({ id: "review", title: "Review", order: 80, component: Review, plugin: "logs" });
+registerPage({ id: "sim", title: "Simulator", order: 85, component: Simulator, plugin: "sim" });
 registerPage({ id: "plugins", title: "Plugins", order: 900, component: Plugins, plugin: "host" });
