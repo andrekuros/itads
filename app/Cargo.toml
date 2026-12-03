@@ -29,3 +29,4 @@ itads-plugin-tlog = { path = "../plugins/tlog" }
 itads-plugin-flash = { path = "../plugins/flash" }
 itads-plugin-px4-events = { path = "../plugins/px4_events" }
 itads-plugin-maptiles = { path = "../plugins/maptiles" }
+itads-plugin-sim = { path = "../plugins/sim" }

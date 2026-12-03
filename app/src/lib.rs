@@ -17,6 +17,7 @@ pub fn builtin(cfg: Config) -> Host {
         .plugin(itads_plugin_flash::FlashPlugin::default())
         .plugin(itads_plugin_px4_events::Px4EventsPlugin::default())
         .plugin(itads_plugin_maptiles::MapTilesPlugin)
+        .plugin(itads_plugin_sim::SimPlugin::default())
 }
 
 /// Default data folder: `~/itads-data` (`%USERPROFILE%\itads-data` on Windows).

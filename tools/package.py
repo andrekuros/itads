@@ -12,6 +12,8 @@ Produces dist/itads-<version>-<platform>.zip (Windows) or .tar.gz, containing:
   sdk/python/itads/      Python SDK for scripts and plugins
   tools/new_plugin.py    plugin template generator
   docs/                  architecture, plugins and API guides
+  simulator/             (with --simulator) rust-sitl: real ArduCopter firmware +
+                         Rust physics, started from the Simulator page
 """
 import argparse
 import os
@@ -47,7 +49,7 @@ DATA
   Logs, telemetry logs (.tlog), map cache and your plugins: {data}
   Settings: copy itads.example.toml to itads.toml next to the program.
 
-PLUGINS AND API (for developers)
+{sim}PLUGINS AND API (for developers)
   - Web app -> "Plugins" tab: every method, try-it console, live events.
   - API docs: http://127.0.0.1:8080/api/v1/docs
   - Example plugin (needs Python 3 and `pip install websockets`):
@@ -80,6 +82,15 @@ LINUX NOTES
 """,
 }
 
+SIM_TEXT = """FLY WITHOUT A DRONE (simulator included)
+  Web app -> "Simulator" tab -> Start vehicle. It runs the real ArduCopter
+  firmware with rust-sitl physics; every page works with it. Wait for GPS
+  (about 30 s), then on Fly: GUIDED, Arm, Takeoff. Start several for swarms.
+  Allow the firewall prompt for ArduCopter.elf.exe (it talks to 127.0.0.1 only).
+  The simulator lives in simulator\\ (GPLv3, ArduPilot + rust-sitl).
+
+"""
+
 SERVICE = """# systemd service for ITA-DS (e.g. on a Raspberry Pi).
 # 1. Copy this folder to /opt/itads  2. Edit User= and the links below
 # 3. sudo cp extras/itads.service /etc/systemd/system/ && sudo systemctl enable --now itads
@@ -104,6 +115,7 @@ def main():
     ap.add_argument("--platform", required=True, help="windows-x64, macos-arm64, macos-x64, linux-x64, linux-arm64")
     ap.add_argument("--version", default=None)
     ap.add_argument("--out", default=os.path.join(ROOT, "dist"))
+    ap.add_argument("--simulator", help="unpacked rust-sitl package to ship as simulator/ (Windows)")
     a = ap.parse_args()
     version = a.version or tomllib.load(open(os.path.join(ROOT, "Cargo.toml"), "rb"))["workspace"]["package"]["version"]
     version = version.lstrip("v")
@@ -136,7 +148,16 @@ def main():
         write("start-itads.sh", '#!/bin/sh\ncd "$(dirname "$0")"\nexec ./itads "$@"\n', executable=True)
         write("extras/itads.service", SERVICE)
         start, port, data = "Run ./start-itads.sh (or ./itads)", "/dev/ttyACM0", "~/itads-data"
-    write("QUICKSTART.txt", QUICKSTART.format(version=version, start=start, exe=("itads.exe" if osname == "windows" else "./itads"), port=port, data=data, extra=EXTRA[osname]), crlf=osname == "windows")
+    sim = ""
+    if a.simulator:
+        src = a.simulator
+        # accept the zip's top folder or its parent
+        if not os.path.isdir(os.path.join(src, "ardupilot")) and len(os.listdir(src)) == 1:
+            src = os.path.join(src, os.listdir(src)[0])
+        assert os.path.isdir(os.path.join(src, "ardupilot")), f"{a.simulator} is not a rust-sitl package"
+        shutil.copytree(src, os.path.join(d, "simulator"), ignore=shutil.ignore_patterns("*.bat", "README-Windows.txt"))
+        sim = SIM_TEXT
+    write("QUICKSTART.txt", QUICKSTART.format(version=version, start=start, exe=("itads.exe" if osname == "windows" else "./itads"), port=port, data=data, extra=EXTRA[osname], sim=sim), crlf=osname == "windows")
 
     for rel in ["README.md", "itads.example.toml", "docs/ARCHITECTURE.md", "docs/PLUGINS.md", "docs/API.md", "tools/new_plugin.py"]:
         os.makedirs(os.path.dirname(os.path.join(d, rel)) or d, exist_ok=True)

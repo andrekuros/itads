@@ -31,3 +31,45 @@ jobs:
       - name: Python SDK imports
         run: pip install websockets && python -c "import sys; sys.path.insert(0, 'sdk/python'); import itads; print(itads.__version__)"
         shell: bash
+
+  # The whole "no drone needed" path on Windows: ITA-DS starts rust-sitl's
+  # Windows simulator through the sim plugin and flies two vehicles.
+  simulator-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Web UI
+        working-directory: ui
+        run: npm ci && npm run build
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release -p itads
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Simulator package from rust-sitl
+        id: rsitl
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          github_token: ${{ secrets.RUST_SITL_TOKEN || github.token }}
+          repo: andrekuros/rust-sitl
+          workflow: release.yml
+          branch: main
+          workflow_conclusion: success
+          name: packages
+          path: rsitl
+      - name: Fly two simulated vehicles from ITA-DS
+        shell: bash
+        run: |
+          mkdir -p data/sim && unzip -q rsitl/rust-sitl-windows-x64.zip -d data/sim
+          ./target/release/itads.exe --no-browser --data-dir "$PWD/data" > itads.log 2>&1 &
+          python tests/e2e_sim.py
+      - name: Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: simulator-windows-logs
+          path: |
+            itads.log
+            data/sim/vehicle*/*.log

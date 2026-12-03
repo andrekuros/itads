@@ -10,7 +10,7 @@ A ground station and drone framework for **ArduPilot and PX4**, built around **p
               web UI (UI plugins) · external plugins (Python, any language) · REST / SSE / scripts
 ```
 
-- **One binary.** `itads` contains the host, ten built-in plugins and the web UI. It runs on Linux, Windows or macOS; on a laptop, a Raspberry Pi or a server; and the UI opens in any browser, including on a tablet.
+- **One binary.** `itads` contains the host, eleven built-in plugins and the web UI. It runs on Linux, Windows or macOS; on a laptop, a Raspberry Pi or a server; and the UI opens in any browser, including on a tablet.
 - **Everything is a plugin**, with the same API whether it is built in, external, the UI or a script:
   - **calls** (`params.set`, `flight.arm`, …);
   - **events** (`telemetry.state`, `vehicle.text`, …);
@@ -34,6 +34,7 @@ A ground station and drone framework for **ArduPilot and PX4**, built around **p
 | `flash` | Firmware upload, `.apj`/`.px4`, using the bootloader protocol (board check, CRC verify) |
 | `px4_events` | Decodes PX4 events, so you see *why* arming was refused |
 | `maptiles` | Offline-capable map tile cache (satellite, streets, topographic) |
+| `sim` | **Fly without a drone:** starts simulated vehicles (real ArduCopter firmware + [rust-sitl](https://github.com/andrekuros/rust-sitl) physics) and connects them; included in the Windows downloads. See [docs/SIMULATOR.md](docs/SIMULATOR.md) |
 
 The UI pages:
 - **Fly:** HUD, map, local NED view, video, joystick, voice.
@@ -44,6 +45,7 @@ The UI pages:
 - **MAVLink** inspector.
 - **Logs.**
 - **Review:** graphs of `.bin` and `.ulg` logs.
+- **Simulator:** start simulated vehicles, see their 3D view.
 - **Plugins:** the developer console.
 
 There's also an example external plugin, `examples/plugins/battery_guard`. It watches voltage, warns, and can command RTL or LAND; it adds a Battery page and a Fly tab.
